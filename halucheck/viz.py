@@ -68,6 +68,30 @@ def sentence_hist(out="sentences.png"):
     plt.close(fig)
 
 
+def halubench_bars(out="halubench.png"):
+    labs = [l for l in ["lexical", "nli-whole", "nli-whole+q"] if (ROOT / "docs" / f"scores_{l}@halubench.json").exists()]
+    S = {l: json.loads((ROOT / "docs" / f"scores_{l}@halubench.json").read_text())["rows"] for l in labs}
+    srcs = ["DROP", "FinanceBench", "covidQA", "pubmedQA"]
+    fig, ax = plt.subplots(figsize=(10, 4.2))
+    x = np.arange(len(srcs) + 1)
+    w = 0.8 / len(labs)
+    cols = {"lexical": "#adb5bd", "nli-whole": "#f4a261", "nli-whole+q": "#e76f51"}
+    for i, l in enumerate(labs):
+        v = [auroc([r["label"] for r in S[l] if r["source"] == s], [r["score"] for r in S[l] if r["source"] == s]) for s in srcs]
+        v.append(np.mean(v))
+        bars = ax.bar(x + (i - (len(labs) - 1) / 2) * w, v, w, color=cols[l], label=l)
+        for b in bars:
+            ax.text(b.get_x() + b.get_width() / 2, b.get_height() + 0.01, f"{b.get_height():.2f}", ha="center", fontsize=8)
+    ax.axhline(0.5, color="#333", ls="--", lw=1)
+    ax.set_xticks(x, srcs + ["macro avg"])
+    ax.set(ylabel="AUROC", ylim=(0.3, 0.9))
+    ax.legend(frameon=False, ncol=3, loc="upper left")
+    ax.set_title("Cross-domain: HaluBench (600 answers, 150 per source), no re-tuning", loc="left", weight="bold")
+    fig.tight_layout()
+    fig.savefig(ROOT / "docs" / out, dpi=110, facecolor="white")
+    plt.close(fig)
+
+
 if __name__ == "__main__":
     import sys
 
@@ -75,3 +99,4 @@ if __name__ == "__main__":
     task_bars(args)
     if "nli-sentence" in args:
         sentence_hist()
+    halubench_bars()

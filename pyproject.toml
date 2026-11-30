@@ -1,6 +1,6 @@
 [project]
 name = "hallucination-check"
-version = "0.2.0"
+version = "0.3.0"
 description = "Detecting hallucinations in RAG answers on RAGTruth: lexical overlap, whole-answer and sentence-level NLI"
 requires-python = ">=3.10"
 dependencies = ["torch", "transformers>=4.45", "scikit-learn", "pandas", "huggingface_hub"]

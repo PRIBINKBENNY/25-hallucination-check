@@ -27,6 +27,8 @@ def build(name, model):
     if name == "lexical":
         return Lexical()
     nli = NLI(model)
+    if name == "nli-whole+q":
+        return NLIWhole(nli, with_question=True)
     return {"nli-whole": NLIWhole, "nli-sentence": NLISentence}[name](nli)
 
 

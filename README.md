@@ -5,7 +5,7 @@ RAGTruth, where human annotators marked every hallucinated span in answers from 
 
 ![auroc](docs/auroc.png)
 
-**Status: v0.2, sentence-level NLI (a negative result).**
+**Status: v0.3, combining detectors and testing other domains.**
 
 ## Benchmark
 
@@ -74,5 +74,51 @@ rows below are on those same 360 answers.
 
 ```bash
 python -m halucheck.evaluate nli-sentence --per-cell 20     # ~40 min on 2 CPU threads
+python -m halucheck.viz lexical nli-whole nli-sentence
+```
+
+## v0.3: do the signals add up, and do they travel?
+
+**Combining** ([`combine.py`](halucheck/combine.py)): logistic regression on the detectors' scores, trained and scored with 5-fold
+cross-validation (out-of-fold predictions only).
+
+| answers | lexical alone | combined with NLI (5-fold LR) |
+|---|---|---|
+| 900 (lexical + nli-whole) | 0.680 macro | 0.678 |
+| 360 (lexical + nli-whole + nli-sentence) | 0.706 macro | 0.696 |
+
+The NLI scores carry **no information beyond word overlap**: adding them changes nothing (slightly worse, from the extra variance).
+
+**Other domains**: [HaluBench](https://huggingface.co/datasets/PatronusAI/HaluBench), 150 answers each from DROP, FinanceBench,
+CovidQA and PubMedQA, with no re-tuning. I also tried giving NLI the question with the answer (`nli-whole+q`), since HaluBench answers
+are often bare values ("8.97", "49ers") that aren't propositions on their own.
+
+![halubench](docs/halubench.png)
+
+| detector | DROP | FinanceBench | CovidQA | PubMedQA | **macro** |
+|---|---|---|---|---|---|
+| lexical | 0.502 | 0.476 | **0.743** | 0.460 | 0.546 |
+| nli-whole | 0.515 | 0.562 | 0.618 | **0.567** | **0.565** |
+| nli-whole + question | 0.495 | 0.553 | 0.596 | 0.452 | 0.524 |
+
+* **Everything is near chance cross-domain.** HaluBench's hallucinations are *plausible wrong answers built from the passage's own
+  words* (a different team, a different figure from the same table). Word overlap can't see them by construction, and a small NLI model
+  barely can. Lexical only works on CovidQA (0.74), where wrong answers bring in outside words.
+* **Adding the question hurt NLI** (0.565 → 0.524): "question + answer" isn't a well-formed hypothesis either.
+* **Which detector "wins" depends on the dataset:** lexical on RAGTruth, NLI (marginally) on HaluBench. Neither is reliable enough to
+  gate production traffic. [27-llm-cascade](https://github.com/PRIBINKBENNY/27-llm-cascade) works out how good a detector would need to
+  be (AUROC ≈ 0.85–0.9) for routing on it to pay off.
+
+## Iterations
+
+| version | change | headline |
+|---|---|---|
+| v0.1 | lexical overlap vs whole-answer NLI on 900 RAGTruth answers | word overlap 0.68 macro AUROC, NLI 0.55 (below chance on Data2txt: truncation) |
+| v0.2 | sentence × chunk NLI with span-level grading | sentence AUROC 0.50: NLI can't score fragments, lists, instructions |
+| v0.3 | cross-validated combination; HaluBench cross-domain | NLI adds nothing to lexical; everything ~0.52–0.57 on HaluBench |
+
+```bash
+python -m halucheck.combine
+python -m halucheck.evaluate lexical nli-whole nli-whole+q --data halubench    # ~7 min
 python -m halucheck.viz lexical nli-whole nli-sentence
 ```

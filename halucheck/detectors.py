@@ -74,11 +74,13 @@ class NLI:
 class NLIWhole:
     name = "nli-whole"
 
-    def __init__(self, nli: NLI):
-        self.nli = nli
+    def __init__(self, nli: NLI, with_question: bool = False):
+        self.nli, self.with_question = nli, with_question
 
     def score(self, ex: Example):
-        p = self.nli.entail_prob([ex.context], [ex.answer])[0]
+        # A bare short answer ("8.97", "49ers") isn't a proposition; "question + answer" is closer to one.
+        hyp = f"{ex.question} {ex.answer}" if self.with_question else ex.answer
+        p = self.nli.entail_prob([ex.context], [hyp])[0]
         return 1 - float(p), None
 
 
