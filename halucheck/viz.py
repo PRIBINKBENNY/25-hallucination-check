@@ -47,7 +47,31 @@ def task_bars(labels, out="auroc.png", title=None):
     plt.close(fig)
 
 
+def sentence_hist(out="sentences.png"):
+    R, n = load_scores(["lexical", "nli-sentence"])
+    fig, axes = plt.subplots(1, 2, figsize=(12, 3.8), sharey=False)
+    for ax, lab, xl in zip(axes, ["lexical", "nli-sentence"], ["share of content words not in the context",
+                                                               "1 − P(entailed by best context chunk)"]):
+        rows = R[lab]
+        ok = [v for r in rows for v, l in zip(r["sent_scores"], r["sent_labels"]) if not l]
+        bad = [v for r in rows for v, l in zip(r["sent_scores"], r["sent_labels"]) if l]
+        bins = np.linspace(0, 1, 21)
+        ax.hist(ok, bins, density=True, alpha=0.6, color="#2a9d8f", label=f"supported sentences ({len(ok)})")
+        ax.hist(bad, bins, density=True, alpha=0.6, color="#e76f51", label=f"hallucinated sentences ({len(bad)})")
+        sy = [l for r in rows for l in r["sent_labels"]]
+        ss = [v for r in rows for v in r["sent_scores"]]
+        ax.set(xlabel=xl, ylabel="density")
+        ax.set_title(f"{lab}: sentence AUROC {auroc(sy, ss):.2f}", loc="left", weight="bold")
+        ax.legend(frameon=False, fontsize=8.5)
+    fig.tight_layout()
+    fig.savefig(ROOT / "docs" / out, dpi=110, facecolor="white")
+    plt.close(fig)
+
+
 if __name__ == "__main__":
     import sys
 
-    task_bars(sys.argv[1:] or ["lexical", "nli-whole"])
+    args = sys.argv[1:] or ["lexical", "nli-whole"]
+    task_bars(args)
+    if "nli-sentence" in args:
+        sentence_hist()

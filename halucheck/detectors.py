@@ -3,6 +3,8 @@ where it can, one score per answer sentence.
 
 * lexical        : share of the answer's content words (and numbers) that never appear in the context
 * nli-whole      : one NLI call, premise = context (truncated to fit), hypothesis = whole answer; score = 1 - P(entailment)
+* nli-sentence   : every answer sentence against every context chunk; a sentence is supported by its best chunk;
+                   answer score = its least-supported sentence
 """
 from __future__ import annotations
 
@@ -78,3 +80,21 @@ class NLIWhole:
     def score(self, ex: Example):
         p = self.nli.entail_prob([ex.context], [ex.answer])[0]
         return 1 - float(p), None
+
+
+class NLISentence:
+    name = "nli-sentence"
+
+    def __init__(self, nli: NLI):
+        self.nli = nli
+
+    def score(self, ex: Example):
+        sents = [ex.answer[s:e] for s, e in sentences(ex.answer)]
+        if not sents:
+            return 0.0, []
+        chunks = self.nli.chunks(ex.context)
+        prem = [c for _ in sents for c in chunks]
+        hyp = [s for s in sents for _ in chunks]
+        p = self.nli.entail_prob(prem, hyp).reshape(len(sents), len(chunks)).max(1)
+        sent_scores = [float(v) for v in 1 - p]  # plain floats: np.float32 isn't JSON-serialisable
+        return float(max(sent_scores)), sent_scores

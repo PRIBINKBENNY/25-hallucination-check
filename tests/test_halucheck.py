@@ -17,3 +17,23 @@ def test_lexical_flags_unsupported_numbers():
     assert 0 < whole < 1 and sents[0] == whole
     ok = Example("2", "QA", "m", ex.context, "How tall?", "It is 330 metres tall.")
     assert Lexical().score(ok)[0] == 0.0
+
+
+def test_sentence_nli_scores_are_json_serialisable():
+    import json
+
+    import numpy as np
+
+    from halucheck.detectors import NLISentence
+
+    class FakeNLI:
+        def chunks(self, ctx):
+            return [ctx[:10], ctx[10:]]
+
+        def entail_prob(self, prem, hyp):
+            return np.linspace(0, 1, len(prem), dtype=np.float32)
+
+    ex = Example("1", "QA", "m", "Paris is the capital of France.", "q", "Paris is in France. It is big.")
+    s, ss = NLISentence(FakeNLI()).score(ex)
+    json.dumps({"s": s, "ss": ss})
+    assert len(ss) == 2 and s == max(ss)

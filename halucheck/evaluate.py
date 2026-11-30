@@ -22,12 +22,12 @@ def auroc(y, s):
 
 
 def build(name, model):
-    from .detectors import NLI, Lexical, NLIWhole
+    from .detectors import NLI, Lexical, NLISentence, NLIWhole
 
     if name == "lexical":
         return Lexical()
     nli = NLI(model)
-    return {"nli-whole": NLIWhole}[name](nli)
+    return {"nli-whole": NLIWhole, "nli-sentence": NLISentence}[name](nli)
 
 
 def run(name, model="cross-encoder/nli-deberta-v3-small", data="ragtruth", tag="", per_cell=50):
