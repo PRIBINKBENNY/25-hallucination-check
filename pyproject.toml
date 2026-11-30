@@ -1,0 +1,12 @@
+[project]
+name = "hallucination-check"
+version = "0.1.0"
+description = "Detecting hallucinations in RAG answers on RAGTruth: lexical overlap, whole-answer and sentence-level NLI"
+requires-python = ">=3.10"
+dependencies = ["torch", "transformers>=4.45", "scikit-learn", "pandas", "huggingface_hub"]
+
+[project.optional-dependencies]
+dev = ["pytest>=8", "matplotlib", "numpy"]
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
